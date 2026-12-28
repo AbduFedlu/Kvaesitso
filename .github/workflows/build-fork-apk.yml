@@ -4,7 +4,9 @@ on:
   push:
     branches:
       - main
-      - prayer-times-widget
+    paths-ignore:
+      - 'README.md'
+      - '*.md'
   workflow_dispatch:
     inputs:
       variant:
@@ -15,6 +17,9 @@ on:
         options:
           - defaultDebug
           - fdroidDebug
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -40,8 +45,31 @@ jobs:
           echo "Running ./gradlew $TASK"
           ./gradlew "$TASK" --stacktrace
 
+      - name: Rename APK for release
+        env:
+          VARIANT: ${{ inputs.variant || 'defaultDebug' }}
+        run: |
+          mkdir -p release-assets
+          SRC=$(find app/app/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "Found APK: $SRC"
+          cp "$SRC" "release-assets/kvaesitso-prayer-times-${VARIANT}.apk"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: kvaesitso-prayer-times-${{ inputs.variant || 'defaultDebug' }}.apk
-          path: app/app/build/outputs/apk/*/debug/*.apk
+          path: release-assets/*.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VARIANT: ${{ inputs.variant || 'defaultDebug' }}
+          TAG: v1.42.2-prayer.${{ github.run_number }}
+        run: |
+          gh release create "$TAG" release-assets/*.apk \
+            --target "${{ github.sha }}" \
+            --title "Kvaesitso Prayer Times ($TAG)" \
+            --notes "Built-in offline 12-hour **Prayer Times widget** fork of MM2-0/Kvaesitso.
+
+          Download \`kvaesitso-prayer-times-${VARIANT}.apk\` below and install it on your Android device (uses \`.debug\` suffix so it installs alongside official Kvaesitso)." \
+            --latest
