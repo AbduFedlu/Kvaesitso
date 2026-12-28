@@ -155,6 +155,7 @@ fun ConfigureWidgetSheet(
                 is AppsWidget -> ConfigureFavoritesWidget(widget, onWidgetUpdated)
                 is MusicWidget -> ConfigureMusicWidget(widget, onWidgetUpdated)
                 is NotesWidget -> ConfigureNotesWidget(widget, onWidgetUpdated)
+                is PrayerTimesWidget -> ConfigurePrayerTimesWidget(widget, onWidgetUpdated)
             }
         }
 
