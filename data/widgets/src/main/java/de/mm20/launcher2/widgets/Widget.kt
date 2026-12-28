@@ -67,6 +67,12 @@ sealed class Widget {
                             ?: NotesWidgetConfig()
                     NotesWidget(entity.id, config)
                 }
+                PrayerTimesWidget.Type -> {
+                    val config: PrayerTimesWidgetConfig =
+                        Json.decodeFromStringOrNull(entity.config?.takeIf { it.isNotBlank() })
+                            ?: PrayerTimesWidgetConfig()
+                    PrayerTimesWidget(entity.id, config)
+                }
 
                 else -> null
             }

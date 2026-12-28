@@ -117,8 +117,11 @@ import de.mm20.launcher2.widgets.AppsWidget
 import de.mm20.launcher2.widgets.CalendarWidget
 import de.mm20.launcher2.widgets.MusicWidget
 import de.mm20.launcher2.widgets.NotesWidget
+import de.mm20.launcher2.widgets.PrayerTimesWidget
 import de.mm20.launcher2.widgets.WeatherWidget
 import de.mm20.launcher2.widgets.Widget
+import de.mm20.launcher2.ui.launcher.widgets.prayertimes.PrayerCalcMethod
+import de.mm20.launcher2.ui.launcher.widgets.prayertimes.PrayerCityPresets
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
@@ -208,6 +211,123 @@ fun ColumnScope.ConfigureWeatherWidget(
                 .requiredSize(ButtonDefaults.IconSize),
             painter = painterResource(R.drawable.open_in_new_20px), contentDescription = null
         )
+    }
+}
+
+@Composable
+fun ColumnScope.ConfigurePrayerTimesWidget(
+    widget: PrayerTimesWidget,
+    onWidgetUpdated: (PrayerTimesWidget) -> Unit,
+) {
+    var showCityMenu by remember { mutableStateOf(false) }
+    var showMethodMenu by remember { mutableStateOf(false) }
+    val currentMethod = PrayerCalcMethod.fromId(widget.config.methodId)
+
+    OutlinedCard {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SwitchPreference(
+                title = stringResource(R.string.widget_config_prayer_compact),
+                iconPadding = false,
+                value = !widget.config.showAllPrayers,
+                onValueChanged = {
+                    onWidgetUpdated(widget.copy(config = widget.config.copy(showAllPrayers = !it)))
+                }
+            )
+            SwitchPreference(
+                title = stringResource(R.string.widget_config_prayer_show_sunrise),
+                iconPadding = false,
+                value = widget.config.showSunrise,
+                onValueChanged = {
+                    onWidgetUpdated(widget.copy(config = widget.config.copy(showSunrise = it)))
+                }
+            )
+            SwitchPreference(
+                title = stringResource(R.string.widget_config_prayer_hanafi),
+                iconPadding = false,
+                value = widget.config.hanafiAsr,
+                onValueChanged = {
+                    onWidgetUpdated(widget.copy(config = widget.config.copy(hanafiAsr = it)))
+                }
+            )
+            Box {
+                Preference(
+                    title = stringResource(R.string.widget_config_prayer_location),
+                    summary = widget.config.locationLabel,
+                    iconPadding = false,
+                    onClick = { showCityMenu = true },
+                )
+                DropdownMenuPopup(
+                    expanded = showCityMenu,
+                    onDismissRequest = { showCityMenu = false },
+                ) {
+                    val cities = PrayerCityPresets.ALL
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(0, 1),
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    ) {
+                        for ((i, city) in cities.withIndex()) {
+                            DropdownMenuItem(
+                                shape = if (cities.size == 1) MenuDefaults.standaloneItemShape
+                                else when (i) {
+                                    0 -> MenuDefaults.leadingItemShape
+                                    cities.lastIndex -> MenuDefaults.trailingItemShape
+                                    else -> MenuDefaults.middleItemShape
+                                },
+                                text = { Text(city.name) },
+                                onClick = {
+                                    onWidgetUpdated(
+                                        widget.copy(
+                                            config = widget.config.copy(
+                                                locationLabel = city.shortName,
+                                                latitude = city.latitude,
+                                                longitude = city.longitude,
+                                                methodId = city.methodId,
+                                            )
+                                        )
+                                    )
+                                    showCityMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            Box {
+                Preference(
+                    title = stringResource(R.string.widget_config_prayer_method),
+                    summary = currentMethod.displayName,
+                    iconPadding = false,
+                    onClick = { showMethodMenu = true },
+                )
+                DropdownMenuPopup(
+                    expanded = showMethodMenu,
+                    onDismissRequest = { showMethodMenu = false },
+                ) {
+                    val methods = PrayerCalcMethod.entries
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(0, 1),
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    ) {
+                        for ((i, method) in methods.withIndex()) {
+                            DropdownMenuItem(
+                                shape = when (i) {
+                                    0 -> MenuDefaults.leadingItemShape
+                                    methods.lastIndex -> MenuDefaults.trailingItemShape
+                                    else -> MenuDefaults.middleItemShape
+                                },
+                                text = { Text(method.displayName) },
+                                onClick = {
+                                    onWidgetUpdated(
+                                        widget.copy(config = widget.config.copy(methodId = method.id))
+                                    )
+                                    showMethodMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -693,6 +813,7 @@ fun ColumnScope.ConfigureAppWidget(
                     is CalendarWidget -> it.copy(id = widget.id)
                     is AppsWidget -> it.copy(id = widget.id)
                     is NotesWidget -> it.copy(id = widget.id)
+                    is PrayerTimesWidget -> it.copy(id = widget.id)
                 }
                 onWidgetUpdated(updatedWidget)
                 replaceWidget = false

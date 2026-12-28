@@ -10,6 +10,7 @@ import de.mm20.launcher2.widgets.CalendarWidget
 import de.mm20.launcher2.widgets.AppsWidget
 import de.mm20.launcher2.widgets.MusicWidget
 import de.mm20.launcher2.widgets.NotesWidget
+import de.mm20.launcher2.widgets.PrayerTimesWidget
 import de.mm20.launcher2.widgets.WeatherWidget
 import de.mm20.launcher2.widgets.Widget
 import de.mm20.launcher2.widgets.WidgetRepository
@@ -53,6 +54,10 @@ class WidgetsService(
             BuiltInWidgetInfo(
                 type = WeatherWidget.Type,
                 label = context.getString(R.string.widget_name_weather),
+            ),
+            BuiltInWidgetInfo(
+                type = PrayerTimesWidget.Type,
+                label = context.getString(R.string.widget_name_prayer_times),
             ),
             BuiltInWidgetInfo(
                 type = MusicWidget.Type,
